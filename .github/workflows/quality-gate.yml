@@ -6,11 +6,15 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
 
   regression-tests:
     name: Karate Regression Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -23,20 +27,28 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Testar validador dos relatórios
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
       - name: Executar regressão Karate
-        run: mvn test -Dtest=RegressionRunner
+        run: mvn clean test -Dtest=RegressionRunner
+
+      - name: Validar execução da regressão
+        run: python3 scripts/validate_test_reports.py regression
 
       - name: Publicar relatório Karate
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: karate-regression-report
-          path: target/karate-reports/
+          path: |
+            target/karate-reports/
+            target/surefire-reports/
 
   full-api-tests:
     name: Karate Full API Suite
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -79,15 +91,20 @@ jobs:
             fi
           done
 
-      - name: Executar suíte completa Karate
+      - name: Executar suíte completa Karate e JUnit
         run: mvn clean test
+
+      - name: Validar execução de todos os runners obrigatórios
+        run: python3 scripts/validate_test_reports.py full
 
       - name: Publicar relatório Karate
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: karate-full-report
-          path: target/karate-reports/
+          path: |
+            target/karate-reports/
+            target/surefire-reports/
 
       - name: Exibir logs em caso de falha
         if: failure()
@@ -101,6 +118,7 @@ jobs:
     name: k6 Performance Smoke
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -117,8 +135,8 @@ jobs:
 
   microservices-integration:
     name: Microservices Integration Gate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -141,39 +159,40 @@ jobs:
         run: mvn -f microservices/pix-service/pom.xml clean package -DskipTests
 
       - name: Subir ambiente de microsserviços
-        run: docker compose -f infrastructure/docker-compose.yml up -d --build
+        run: docker compose -f infrastructure/docker-compose.yml up -d --build postgres payment-service pix-service booking-service
 
-      - name: Aguardar Booking Service
+      - name: Aguardar serviços necessários
         run: |
-          for i in {1..30}; do
-            if curl -fsS http://localhost:8081/actuator/health; then
-              exit 0
+          for endpoint in http://localhost:8081/actuator/health http://localhost:8082/actuator/health http://localhost:8083/actuator/health; do
+            healthy=false
+            for i in {1..30}; do
+              if curl -fsS "$endpoint"; then
+                healthy=true
+                break
+              fi
+              sleep 2
+            done
+            if [ "$healthy" != "true" ]; then
+              echo "Servico nao ficou saudavel: $endpoint"
+              docker compose -f infrastructure/docker-compose.yml logs
+              exit 1
             fi
-            sleep 2
           done
-          exit 1
-
-      - name: Aguardar PIX Service
-        run: |
-          for i in {1..30}; do
-            if curl -fsS http://localhost:8083/actuator/health; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "PIX Service nao ficou saudavel dentro do tempo limite."
-          docker compose -f infrastructure/docker-compose.yml logs pix-service
-          exit 1
 
       - name: Executar testes funcionais e paralelos de integração
-        run: mvn test -Dtest=MicroservicesRunner,MicroservicesParallelRunner,PixConcurrencyTest
+        run: mvn clean test -Dtest=MicroservicesRunner,MicroservicesParallelRunner,PixConcurrencyTest
+
+      - name: Validar execução de integração e concorrência
+        run: python3 scripts/validate_test_reports.py integration
 
       - name: Publicar relatório de integração
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: karate-microservices-report
-          path: target/karate-reports/
+          path: |
+            target/karate-reports/
+            target/surefire-reports/
 
       - name: Exibir logs dos microsserviços em caso de falha
         if: failure()

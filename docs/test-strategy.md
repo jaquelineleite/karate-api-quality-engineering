@@ -114,7 +114,7 @@ Cada cenário:
 - consulta a reserva utilizando esse identificador;
 - valida contrato, dados, correlação e status `CONFIRMED`.
 
-O `MicroservicesParallelRunner` seleciona a tag `@microservices`,
+O `MicroservicesParallelRunner` seleciona a tag `@integration`,
 executa com `.parallel(3)` e verifica:
 
 - exatamente três cenários executados;
@@ -184,28 +184,29 @@ As tags permitem selecionar diferentes níveis de execução:
 
 ## Quality Gate no CI/CD
 
-O pipeline diferencia o nível de validação conforme o momento do desenvolvimento.
+### Pull Request e branch main
 
-### Pull Request
+Em pull requests para main e pushes na main, são executados:
 
-O `Karate Regression Gate` executa os cenários classificados como regressão para fornecer feedback direcionado antes da integração das alterações.
+1. `Karate Regression Gate`: regressão rápida com o RegressionRunner.
+2. `Karate Full API Suite`: descoberta padrão do Maven com as features públicas,
+   runners de microsserviços e concorrência PIX.
+3. `Microservices Integration Gate`: execução dedicada de MicroservicesRunner,
+   MicroservicesParallelRunner e PixConcurrencyTest. Mantém evidência focada nos
+   fluxos críticos e não depende de um merge prévio.
 
-### Branch main
+No push na main, também é executado `k6 Performance Smoke`.
 
-Após um push na branch principal são executados:
+Os jobs funcionais usam `mvn clean test` (com seleção explícita quando aplicável)
+e validam os relatórios Surefire com `scripts/validate_test_reports.py`. A
+ausência de um runner obrigatório, contagem abaixo do mínimo, falhas, erros ou
+testes ignorados impedem a aprovação. Os mínimos documentam a referência da
+auditoria anterior; o runner paralelo reporta um teste JUnit, mas valida
+internamente três cenários Karate.
 
-1. `Karate Regression Gate`;
-2. `Karate Full API Suite`;
-3. `k6 Performance Smoke`;
-4. `Microservices Integration Gate`.
-
-O job de integração executa os runners `MicroservicesRunner` e
-`MicroservicesParallelRunner`, validando os cenários funcionais e paralelos
-contra os microserviços locais.
-
-O pipeline somente deve ser considerado aprovado quando os jobs obrigatórios forem concluídos sem falhas.
-
-Os relatórios Karate são publicados como artefatos mesmo quando ocorre falha, permitindo análise posterior.
+Os relatórios Karate e XML Surefire são publicados inclusive em falha para
+diagnóstico. O merge deve aguardar todos os checks aplicáveis aprovados.
+A obrigatoriedade técnica dos checks depende da proteção da branch no GitHub.
 
 ## Critérios de qualidade
 

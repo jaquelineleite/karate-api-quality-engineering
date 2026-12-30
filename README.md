@@ -149,9 +149,30 @@ Essa abordagem permite identificar alterações estruturais ou de tipos que poss
 
 ### Suíte completa
 
+A suíte padrão inclui os testes da Restful Booker, a integração Booking/Payment/PIX,
+os testes de concorrência PIX e o runner paralelo. Antes de executá-la, compile os
+microsserviços e suba o ambiente local:
+
+```bash
+mvn -f microservices/booking-service/pom.xml clean package -DskipTests
+mvn -f microservices/payment-service/pom.xml clean package -DskipTests
+mvn -f microservices/pix-service/pom.xml clean package -DskipTests
+docker compose -f infrastructure/docker-compose.yml up -d --build postgres payment-service pix-service booking-service
+```
+
+Após os endpoints de saúde dos serviços nas portas 8081, 8082 e 8083 responderem
+com sucesso:
+
 ```bash
 mvn clean test
+python3 scripts/validate_test_reports.py full
+docker compose -f infrastructure/docker-compose.yml down -v
 ```
+
+O último comando remove o volume do banco do laboratório. Use somente no
+ambiente local descartável. Python 3 é necessário para validar os relatórios.
+Os runners Smoke e Regression permanecem selecionáveis por `-Dtest`, evitando
+repetição desses cenários na descoberta padrão do Maven.
 
 ### Smoke
 
@@ -227,31 +248,31 @@ Execução do ambiente:
 
 ## Quality Gate
 
-O GitHub Actions executa diferentes níveis de validação conforme o contexto.
+O workflow executa as verificações abaixo:
 
-### Pull Request
+| Job | Pull Request para main | Push na main |
+|---|---|---|
+| Karate Regression Gate | Sim | Sim |
+| Karate Full API Suite | Sim | Sim |
+| Microservices Integration Gate | Sim | Sim |
+| k6 Performance Smoke | Não | Sim |
 
-```text
-Pull Request
-    |
-Karate Regression Gate
-```
+Os jobs de integração e suíte completa aguardam Booking, Payment e PIX ficarem
+saudáveis. O job dedicado de integração mantém evidências independentes dos
+riscos bancários, mesmo com esses testes também presentes na suíte completa.
 
-O objetivo é fornecer feedback direcionado antes da integração das alterações.
+O Surefire inclui explicitamente os runners de microsserviços que não terminam
+em `Test`. Além do resultado do Maven, o validador
+`scripts/validate_test_reports.py` exige relatórios JUnit dos runners obrigatórios
+com quantidade mínima de testes e sem falhas, erros ou ignorados. Os mínimos
+foram definidos a partir da execução auditada de 04/11/2026 e não são novos
+resultados medidos.
 
-### Push na main
-
-```text
-Push main
-    |
-    ├── Karate Regression Gate
-    ├── Karate Full API Suite
-    └── k6 Performance Smoke
-```
-
-Uma alteração somente é considerada aprovada quando os jobs obrigatórios são concluídos sem falhas.
-
-Os relatórios Karate são publicados como artefatos para auxiliar investigação e diagnóstico.
+Os relatórios Karate e Surefire são publicados como artefatos, inclusive quando
+há falhas. A revisão deve ocorrer somente após os jobs aplicáveis aprovarem.
+Para impedir tecnicamente um merge com CI reprovado, configure checks
+obrigatórios na proteção da branch main; esta configuração não é alterada
+pelo workflow.
 
 ## Troubleshooting real do pipeline
 
