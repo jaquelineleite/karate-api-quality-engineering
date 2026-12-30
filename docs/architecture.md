@@ -83,7 +83,7 @@ A execução paralela utiliza:
 
 `src/test/java/runners/MicroservicesParallelRunner.java`
 
-O runner seleciona os cenários com a tag `@microservices` e configura três threads.
+O runner seleciona os cenários com a tag `@integration` e configura três threads.
 
 A feature contém três exemplos com clientes e valores diferentes.
 
@@ -123,13 +123,24 @@ São executados quatro jobs:
 3. k6 Performance Smoke.
 4. Microservices Integration Gate.
 
-O job de microserviços executa:
+Os três gates funcionais executam tanto em pull requests para main quanto em
+pushes na main. O smoke k6 permanece restrito ao push na main.
 
-`mvn test -Dtest=MicroservicesRunner,MicroservicesParallelRunner`
+O job de microsserviços executa:
 
-Os relatórios são disponibilizados como artefatos para investigação.
+`mvn clean test -Dtest=MicroservicesRunner,MicroservicesParallelRunner,PixConcurrencyTest`
 
-### Evidência de execução
+A suíte completa (`mvn clean test`) também inclui esses três runners: o Surefire
+preserva seus padrões tradicionais e inclui explicitamente os dois runners que
+não terminam em Test. SmokeRunner e RegressionRunner permanecem selecionáveis
+por comando, sem executá-los automaticamente na suíte completa.
+
+Cada gate funcional valida seus relatórios XML do Surefire com
+`scripts/validate_test_reports.py`. O validador rejeita ausência de runner,
+quantidade abaixo do mínimo auditado, falhas, erros e testes ignorados.
+Os relatórios Karate e Surefire são disponibilizados como artefatos.
+
+### Evidência histórica de execução
 
 Commit: `57ccb6e`
 

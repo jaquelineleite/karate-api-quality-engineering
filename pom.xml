@@ -57,6 +57,17 @@
                 <version>${maven.surefire.version}</version>
                 <configuration>
                     <argLine>-Dfile.encoding=UTF-8</argLine>
+                    <failIfNoTests>true</failIfNoTests>
+                    <includes>
+                        <!-- Preserva os padrões padrão de descoberta do Surefire. -->
+                        <include>**/Test*.java</include>
+                        <include>**/*Test.java</include>
+                        <include>**/*Tests.java</include>
+                        <include>**/*TestCase.java</include>
+                        <!-- Estes runners não terminam em Test. -->
+                        <include>**/MicroservicesRunner.java</include>
+                        <include>**/MicroservicesParallelRunner.java</include>
+                    </includes>
                 </configuration>
             </plugin>
         </plugins>
