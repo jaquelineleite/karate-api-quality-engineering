@@ -11,6 +11,49 @@ permissions:
 
 jobs:
 
+  unit-tests:
+    name: Java Unit Tests Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: 'microservices/*/pom.xml'
+
+      - name: Executar testes unitários Booking
+        run: mvn -B -f microservices/booking-service/pom.xml clean test -DfailIfNoTests=true
+
+      - name: Validar relatório unitário Booking
+        run: python3 scripts/validate_test_reports.py booking-unit --reports-dir microservices/booking-service/target/surefire-reports
+
+      - name: Executar testes unitários Payment
+        run: mvn -B -f microservices/payment-service/pom.xml clean test -DfailIfNoTests=true
+
+      - name: Validar relatório unitário Payment
+        run: python3 scripts/validate_test_reports.py payment-unit --reports-dir microservices/payment-service/target/surefire-reports
+
+      - name: Executar testes unitários PIX
+        run: mvn -B -f microservices/pix-service/pom.xml clean test -DfailIfNoTests=true
+
+      - name: Validar relatório unitário PIX
+        run: python3 scripts/validate_test_reports.py pix-unit --reports-dir microservices/pix-service/target/surefire-reports
+
+      - name: Publicar relatórios unitários
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-unit-reports
+          path: microservices/*/target/surefire-reports/
+
+
   regression-tests:
     name: Karate Regression Gate
     runs-on: ubuntu-latest

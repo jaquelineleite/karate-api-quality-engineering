@@ -1,5 +1,6 @@
 package br.com.jaqueline.booking.client;
 
+import br.com.jaqueline.booking.service.port.PaymentGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -9,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 
 @Component
-public class PaymentClient {
+public class PaymentClient implements PaymentGateway {
 
     private final RestClient restClient;
     private final boolean testDelayEnabled;
@@ -33,6 +34,7 @@ public class PaymentClient {
                 .build();
     }
 
+    @Override
     public PaymentResponse processPayment(
             Long bookingId,
             BigDecimal amount,
@@ -64,10 +66,4 @@ public class PaymentClient {
             BigDecimal amount) {
     }
 
-    public record PaymentResponse(
-            String paymentId,
-            Long bookingId,
-            String status,
-            String correlationId) {
-    }
 }

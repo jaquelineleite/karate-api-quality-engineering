@@ -1,6 +1,6 @@
 package br.com.jaqueline.booking.service;
 
-import br.com.jaqueline.booking.client.PaymentClient;
+import br.com.jaqueline.booking.service.port.PaymentGateway;
 import br.com.jaqueline.booking.domain.Booking;
 import br.com.jaqueline.booking.repository.BookingRepository;
 import org.slf4j.Logger;
@@ -16,13 +16,13 @@ public class BookingService {
             LoggerFactory.getLogger(BookingService.class);
 
     private final BookingRepository repository;
-    private final PaymentClient paymentClient;
+    private final PaymentGateway paymentGateway;
 
     public BookingService(
             BookingRepository repository,
-            PaymentClient paymentClient) {
+            PaymentGateway paymentGateway) {
         this.repository = repository;
-        this.paymentClient = paymentClient;
+        this.paymentGateway = paymentGateway;
     }
 
     public Booking create(Booking booking, Long testDelayMs) {
@@ -38,8 +38,8 @@ public class BookingService {
 
         try {
 
-            PaymentClient.PaymentResponse payment =
-                    paymentClient.processPayment(
+            PaymentGateway.PaymentResponse payment =
+                    paymentGateway.processPayment(
                             created.getId(),
                             created.getTotalPrice(),
                             created.getCorrelationId(),
@@ -54,11 +54,7 @@ public class BookingService {
                     payment.correlationId()
             );
 
-            if ("APPROVED".equals(payment.status())) {
-                created.setStatus("CONFIRMED");
-            } else {
-                created.setStatus("PAYMENT_FAILED");
-            }
+            applyPaymentResult(created, payment);
 
         } catch (Exception exception) {
 
@@ -92,19 +88,15 @@ public class BookingService {
         }
 
         try {
-            PaymentClient.PaymentResponse payment =
-                    paymentClient.processPayment(
+            PaymentGateway.PaymentResponse payment =
+                    paymentGateway.processPayment(
                             booking.getId(),
                             booking.getTotalPrice(),
                             booking.getCorrelationId(),
                             null
                     );
 
-            if ("APPROVED".equals(payment.status())) {
-                booking.setStatus("CONFIRMED");
-            } else {
-                booking.setStatus("PAYMENT_FAILED");
-            }
+            applyPaymentResult(booking, payment);
 
         } catch (org.springframework.web.client.RestClientException exception) {
             log.warn(
@@ -116,6 +108,12 @@ public class BookingService {
         }
 
         return Optional.of(repository.save(booking));
+    }
+
+    private void applyPaymentResult(Booking booking, PaymentGateway.PaymentResponse payment) {
+        booking.setStatus("APPROVED".equals(payment.status())
+                ? "CONFIRMED"
+                : "PAYMENT_FAILED");
     }
 
     public Optional<Booking> findById(Long id) {

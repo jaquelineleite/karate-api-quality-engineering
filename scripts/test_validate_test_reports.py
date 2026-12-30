@@ -14,9 +14,10 @@ class ValidateReportsTest(unittest.TestCase):
         self.directory = Path(self.temp_dir.name)
 
     def write_report(self, runner, tests, failures=0, errors=0, skipped=0):
-        report = self.directory / f"TEST-runners.{runner}.xml"
+        qualified_name = runner if "." in runner else f"runners.{runner}"
+        report = self.directory / f"TEST-{qualified_name}.xml"
         report.write_text(
-            f'<testsuite name="runners.{runner}" tests="{tests}" '
+            f'<testsuite name="{qualified_name}" tests="{tests}" '
             f'failures="{failures}" errors="{errors}" skipped="{skipped}"/>',
             encoding="utf-8",
         )
@@ -26,6 +27,20 @@ class ValidateReportsTest(unittest.TestCase):
         for runner, minimum in SUITES["full"].items():
             self.write_report(runner, minimum + 1)
         self.assertEqual([], validate_reports(self.directory, "full"))
+
+    def test_unit_suites_accept_qualified_class_names_and_minimums(self):
+        for suite in ("booking-unit", "payment-unit", "pix-unit"):
+            with self.subTest(suite=suite):
+                for runner, minimum in SUITES[suite].items():
+                    self.write_report(runner, minimum)
+                self.assertEqual([], validate_reports(self.directory, suite))
+
+    def test_unit_suite_rejects_insufficient_or_missing_tests(self):
+        suite = "pix-unit"
+        runner, minimum = next(iter(SUITES[suite].items()))
+        self.assertTrue(validate_reports(self.directory, suite))
+        self.write_report(runner, minimum - 1)
+        self.assertTrue(validate_reports(self.directory, suite))
 
     def test_missing_runner_fails_even_with_other_reports(self):
         self.write_report("MicroservicesRunner", 32)
