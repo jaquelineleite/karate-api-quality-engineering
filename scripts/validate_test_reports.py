@@ -26,6 +26,10 @@ SUITES = {
     "regression": {"RegressionRunner": 5},
     "integration": INTEGRATION,
     "full": {**PUBLIC_API, **INTEGRATION},
+    # Mínimos planejados pela contagem dos casos unitários deste PR.
+    "booking-unit": {"br.com.jaqueline.booking.service.BookingServiceTest": 11},
+    "payment-unit": {"br.com.jaqueline.payment.service.PaymentServiceTest": 15},
+    "pix-unit": {"br.com.jaqueline.pix.service.PixServiceTest": 24},
 }
 
 
@@ -33,13 +37,14 @@ def validate_reports(report_dir: Path, suite: str) -> list[str]:
     """Retorna erros de cobertura de execução ou resultados inválidos."""
     errors = []
     for runner, minimum in SUITES[suite].items():
-        report = report_dir / f"TEST-runners.{runner}.xml"
+        qualified_name = runner if "." in runner else f"runners.{runner}"
+        report = report_dir / f"TEST-{qualified_name}.xml"
         if not report.is_file():
             errors.append(f"{runner}: relatório JUnit ausente ({report.name}).")
             continue
         try:
             root = ElementTree.parse(report).getroot()
-            if root.tag != "testsuite" or root.attrib.get("name") != f"runners.{runner}":
+            if root.tag != "testsuite" or root.attrib.get("name") != qualified_name:
                 raise ValueError("identificação da suíte inválida")
             counts = {
                 name: int(root.attrib[name])

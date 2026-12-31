@@ -252,10 +252,15 @@ O workflow executa as verificações abaixo:
 
 | Job | Pull Request para main | Push na main |
 |---|---|---|
+| Java Unit Tests Gate | Sim | Sim |
 | Karate Regression Gate | Sim | Sim |
 | Karate Full API Suite | Sim | Sim |
 | Microservices Integration Gate | Sim | Sim |
 | k6 Performance Smoke | Não | Sim |
+
+O gate Java executa as suítes JUnit 5 e Mockito de cada microsserviço sem
+Docker ou banco de dados. Os relatórios Surefire são publicados no artefato
+`java-unit-reports`. Veja [testes unitários e decisões de design](docs/unit-tests.md).
 
 Os jobs de integração e suíte completa aguardam Booking, Payment e PIX ficarem
 saudáveis. O job dedicado de integração mantém evidências independentes dos

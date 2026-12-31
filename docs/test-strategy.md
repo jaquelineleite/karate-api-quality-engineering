@@ -186,7 +186,13 @@ As tags permitem selecionar diferentes níveis de execução:
 
 ### Pull Request e branch main
 
-Em pull requests para main e pushes na main, são executados:
+Em pull requests para main e pushes na main, também são executados testes
+unitários Java (JUnit 5 + Mockito) isolados por módulo no `Java Unit Tests Gate`.
+Eles verificam regras e interações antes de depender de HTTP ou PostgreSQL.
+Os testes Karate continuam sendo responsáveis pelos contratos e pela integração
+real. A matriz e comandos estão em [testes unitários](unit-tests.md).
+
+Os demais gates funcionais são:
 
 1. `Karate Regression Gate`: regressão rápida com o RegressionRunner.
 2. `Karate Full API Suite`: descoberta padrão do Maven com as features públicas,

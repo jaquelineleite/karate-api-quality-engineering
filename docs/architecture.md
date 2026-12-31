@@ -116,14 +116,15 @@ O workflow está localizado em:
 
 `.github/workflows/quality-gate.yml`
 
-São executados quatro jobs:
+São executados cinco jobs:
 
 1. Karate Regression Gate.
 2. Karate Full API Suite.
 3. k6 Performance Smoke.
 4. Microservices Integration Gate.
+5. Java Unit Tests Gate.
 
-Os três gates funcionais executam tanto em pull requests para main quanto em
+O gate unitário e os três gates funcionais executam tanto em pull requests para main quanto em
 pushes na main. O smoke k6 permanece restrito ao push na main.
 
 O job de microsserviços executa:
@@ -156,6 +157,19 @@ Resultado observado:
 - zero falhas, zero erros e zero testes ignorados.
 
 O runner paralelo aparece como um teste JUnit, mas valida internamente três cenários Karate.
+
+## Isolamento de dependências e testes unitários
+
+O BookingService depende da porta `PaymentGateway`. O adaptador HTTP
+`PaymentClient` implementa essa interface e mantém as mesmas configurações,
+cabeçalhos e estrutura da resposta. A regra que transforma o resultado de
+pagamento em estado da reserva foi centralizada no serviço.
+
+A injeção pelo construtor permite substituir repositórios e a porta por mocks
+sem inicializar o Spring. A validação transacional real permanece na suíte
+de integração; mocks não comprovam atomicidade do PostgreSQL.
+
+Veja [testes unitários e decisões de design](unit-tests.md).
 
 ## Decisões arquiteturais
 
