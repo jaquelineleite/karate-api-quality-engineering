@@ -1,0 +1,8 @@
+{
+  "transactionId": "#uuid",
+  "payerAccount": "#string",
+  "receiverPixKey": "#string",
+  "amount": "#number",
+  "status": "#string",
+  "correlationId": "##string"
+}

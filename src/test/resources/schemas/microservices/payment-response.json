@@ -1,0 +1,6 @@
+{
+  "paymentId": "#uuid",
+  "bookingId": "#number",
+  "status": "#string",
+  "correlationId": "#string"
+}

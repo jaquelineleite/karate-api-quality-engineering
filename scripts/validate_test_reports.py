@@ -6,10 +6,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 
-# Quantidades mínimas observadas na execução auditada de 04/11/2026.
-# A inclusão de novos cenários não exige alterar os mínimos.
+# Mínimos obrigatórios: baseline auditada e ampliações deliberadas dos gates.
 INTEGRATION = {
-    "MicroservicesRunner": 32,
+    "MicroservicesRunner": 34,
     "MicroservicesParallelRunner": 1,
     "PixConcurrencyTest": 2,
 }
@@ -27,7 +26,10 @@ SUITES = {
     "integration": INTEGRATION,
     "full": {**PUBLIC_API, **INTEGRATION},
     # Mínimos planejados pela contagem dos casos unitários deste PR.
-    "booking-unit": {"br.com.jaqueline.booking.service.BookingServiceTest": 11},
+    "booking-unit": {
+        "br.com.jaqueline.booking.service.BookingServiceTest": 11,
+        "br.com.jaqueline.booking.client.PaymentClientContractTest": 4,
+    },
     "payment-unit": {"br.com.jaqueline.payment.service.PaymentServiceTest": 15},
     "pix-unit": {"br.com.jaqueline.pix.service.PixServiceTest": 24},
 }
