@@ -42,8 +42,14 @@ class ValidateReportsTest(unittest.TestCase):
         self.write_report(runner, minimum - 1)
         self.assertTrue(validate_reports(self.directory, suite))
 
+    def test_booking_contract_report_is_required(self):
+        self.write_report("br.com.jaqueline.booking.service.BookingServiceTest", 11)
+        errors = validate_reports(self.directory, "booking-unit")
+        self.assertEqual(1, len(errors))
+        self.assertIn("PaymentClientContractTest: relatório JUnit ausente", errors[0])
+
     def test_missing_runner_fails_even_with_other_reports(self):
-        self.write_report("MicroservicesRunner", 32)
+        self.write_report("MicroservicesRunner", SUITES["integration"]["MicroservicesRunner"])
         self.write_report("PixConcurrencyTest", 2)
         errors = validate_reports(self.directory, "integration")
         self.assertEqual(1, len(errors))

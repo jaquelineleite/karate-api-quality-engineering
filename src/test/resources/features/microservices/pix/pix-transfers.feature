@@ -2,34 +2,51 @@
 Feature: Testes funcionais de transferencias PIX simuladas
 
   Background:
-    * url 'http://localhost:8083'
+    * url pixServiceUrl
+    * def pixSchema = read('classpath:schemas/microservices/pix-response.json')
+    * def errorSchema = read('classpath:schemas/microservices/error-response.json')
     * def uuid = function(){ return java.util.UUID.randomUUID() + '' }
     * def validRequest = { payerAccount: '12345-6', receiverPixKey: 'recebedor@exemplo.com', amount: 150.00, description: 'Teste PIX Karate' }
 
+  @contract
   Scenario: PIX-001 - Criar transferencia valida
+    * def correlationId = uuid()
     Given path 'pix', 'transfers'
     And header X-Idempotency-Key = uuid()
-    And header X-Correlation-ID = uuid()
+    And header X-Correlation-ID = correlationId
     And request validRequest
     When method post
     Then status 201
-    And match response.transactionId == '#uuid'
+    And match header Content-Type contains 'application/json'
+    And match response contains pixSchema
     And match response.status == 'PENDING'
-    And match response.amount == 150
+    And match response.amount == validRequest.amount
+    And match response.payerAccount == validRequest.payerAccount
+    And match response.receiverPixKey == validRequest.receiverPixKey
+    And match response.correlationId == correlationId
 
+  @contract
   Scenario: PIX-002 - Consultar transferencia criada
     Given path 'pix', 'transfers'
     And header X-Idempotency-Key = uuid()
     And request validRequest
     When method post
     Then status 201
+    And match response contains pixSchema
+    * def createdTransfer = response
     * def transactionId = response.transactionId
 
     Given path 'pix', 'transfers', transactionId
     When method get
     Then status 200
+    And match header Content-Type contains 'application/json'
+    And match response contains pixSchema
     And match response.transactionId == transactionId
     And match response.status == 'PENDING'
+    And match response.payerAccount == createdTransfer.payerAccount
+    And match response.receiverPixKey == createdTransfer.receiverPixKey
+    And match response.amount == createdTransfer.amount
+    And match response.correlationId == null
 
   Scenario: PIX-003 - Rejeitar valor zero
     * def payload = JSON.parse(JSON.stringify(validRequest))
@@ -125,12 +142,14 @@ Feature: Testes funcionais de transferencias PIX simuladas
     When method post
     Then status 400
 
+  @contract
   Scenario: PIX-011 - Consultar transferencia inexistente
     Given path 'pix', 'transfers', '00000000-0000-0000-0000-000000000000'
     When method get
     Then status 404
-    And match response.status == 404
-    And match response.error == 'Not Found'
+    And match header Content-Type contains 'application/json'
+    And match response contains errorSchema
+    And match response contains { status: 404, error: 'Not Found', path: '/pix/transfers/00000000-0000-0000-0000-000000000000' }
 
   Scenario: PIX-012 - Rejeitar transferencia sem valor informado
     * def payload = JSON.parse(JSON.stringify(validRequest))
@@ -144,6 +163,7 @@ Feature: Testes funcionais de transferencias PIX simuladas
     And match response.status == 400
     And match response.error == 'Bad Request'
 
+  @contract
   Scenario: PIX-013 - Rejeitar mesma chave de idempotencia com destinatario diferente
     * def key = uuid()
 
@@ -163,8 +183,9 @@ Feature: Testes funcionais de transferencias PIX simuladas
     And request changedRequest
     When method post
     Then status 409
-    And match response.status == 409
-    And match response.error == 'Conflict'
+    And match header Content-Type contains 'application/json'
+    And match response contains errorSchema
+    And match response contains { status: 409, error: 'Conflict', path: '/pix/transfers' }
 
     Given path 'pix', 'transfers', originalId
     When method get
@@ -325,3 +346,18 @@ Feature: Testes funcionais de transferencias PIX simuladas
     And match persisted.transactionId == originalId
     And match persisted.amount.toString() == '0.01'
     And match persisted.status == 'PENDING'
+
+
+  @contract
+  Scenario: Rejeitar tipo incompatível no valor da transferência PIX
+    * def payload = JSON.parse(JSON.stringify(validRequest))
+    * set payload.amount = { value: 150 }
+    Given path 'pix', 'transfers'
+    And header X-Idempotency-Key = uuid()
+    And header Content-Type = 'application/json'
+    And request payload
+    When method post
+    Then status 400
+    And match header Content-Type contains 'application/json'
+    And match response contains errorSchema
+    And match response contains { status: 400, error: 'Bad Request', path: '/pix/transfers' }

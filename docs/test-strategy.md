@@ -53,7 +53,7 @@ Essa execução é utilizada na branch principal como uma camada adicional de se
 
 Valida a estrutura e os tipos dos dados retornados pela API.
 
-Os schemas reutilizáveis são mantidos separadamente dos cenários para reduzir duplicação e facilitar manutenção.
+Os schemas reutilizáveis são mantidos separadamente dos cenários para reduzir duplicação e facilitar manutenção. Nos microsserviços, a validação do provedor via Karate complementa o teste do consumidor Booking com HTTP local. Estratégia de compatibilidade, limites e comandos: [testes de contrato](contract-tests.md).
 
 ### Cenários negativos
 

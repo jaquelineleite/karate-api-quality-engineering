@@ -14,6 +14,8 @@ function fn() {
 
     var paymentServiceUrl = karate.properties['paymentServiceUrl'] || java.lang.System.getenv('PAYMENT_SERVICE_URL') || 'http://localhost:8082';
 
+    var pixServiceUrl = karate.properties['pixServiceUrl'] || java.lang.System.getenv('PIX_SERVICE_URL') || 'http://localhost:8083';
+
     var authUsername =
         karate.properties['authUsername'] ||
         java.lang.System.getenv('AUTH_USERNAME') ||
@@ -29,6 +31,7 @@ function fn() {
         baseUrl: baseUrl,
         bookingServiceUrl: bookingServiceUrl,
         paymentServiceUrl: paymentServiceUrl,
+        pixServiceUrl: pixServiceUrl,
         authUsername: authUsername,
         authPassword: authPassword
     };

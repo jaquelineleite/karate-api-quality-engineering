@@ -7,6 +7,7 @@ Feature: Integração entre Booking Service e Payment Service
     * def correlationId = 'karate-' + java.util.UUID.randomUUID()
     * def requestPayload = ({ customerName: cliente, totalPrice: Number(valor) })
 
+  @contract
   Scenario Outline: Confirmar reserva após pagamento aprovado
 
     Given path 'bookings'
@@ -15,7 +16,9 @@ Feature: Integração entre Booking Service e Payment Service
     And request requestPayload
     When method post
     Then status 201
-    And match response == bookingSchema
+    And match header Content-Type contains 'application/json'
+    And match header Location == '/bookings/' + response.id
+    And match response contains bookingSchema
 
     And match header X-Correlation-ID == correlationId
     And match response.id == '#number'
@@ -30,7 +33,8 @@ Feature: Integração entre Booking Service e Payment Service
     And header X-Correlation-ID = correlationId
     When method get
     Then status 200
-    And match response == bookingSchema
+    And match header Content-Type contains 'application/json'
+    And match response contains bookingSchema
 
     And match header X-Correlation-ID == correlationId
     And match response.id == bookingId

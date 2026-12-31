@@ -334,6 +334,7 @@ Por isso, este laboratório valida as interfaces efetivamente disponibilizadas p
 A estratégia e as decisões arquiteturais estão detalhadas em:
 
 - `docs/test-strategy.md`
+- [Contratos de APIs, compatibilidade e teste do consumidor](docs/contract-tests.md)
 - `docs/architecture.md`
 
 ## Evoluções possíveis
